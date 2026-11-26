@@ -1,6 +1,11 @@
 ---
 # TODO: Only one DB per suffix allowed at the moment
 
+- name: 'Check if LMDB data.mdb exists {{ "(I: " + instance.name + ")" }}'
+  ansible.builtin.stat:
+    path: "/var/lib/dirsrv/slapd-{{ instance.name }}/db/data.mdb"
+  register: lmdb_db_file
+
 - name: 'Create the suffix {{ "(I: " + instance.name + ", S: " + suffix.name + ")" }}'
   ansible.builtin.command:
     cmd: >-
@@ -8,7 +13,7 @@
       create --suffix="{{ suffix.name }}" --be-name="{{ suffix.db.0.name }}" --create-suffix
     creates: >-
       {{
-        (ansible_facts.os_family == 'RedHat' and (ansible_facts['distribution_major_version'] | int) >= 10)
+        lmdb_db_file.stat.exists
         | ternary(
             '/var/lib/dirsrv/slapd-' ~ instance.name ~ '/db/data.mdb',
             '/var/lib/dirsrv/slapd-' ~ instance.name ~ '/db/' ~ suffix.db[0].name
